@@ -1,0 +1,12 @@
+# MATLAB gecici dosyalari
+*.asv
+*.m~
+*.autosave
+*.mex*
+*.slxc
+slprj/
+
+# Isletim sistemi dosyalari
+Thumbs.db
+desktop.ini
+.DS_Store
