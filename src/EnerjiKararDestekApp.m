@@ -340,7 +340,7 @@ classdef EnerjiKararDestekApp < matlab.apps.AppBase
             app.ModRapor    = ekran_karar_raporu(app.PnlAdim4Rapor, T, ...
                 @(rapor) senaryoKaydetVeIndir(app, rapor), @(rapor) pdfRaporOlustur(app, rapor));
             app.ModCopKabin = ekran_cop31_mavi_alan(app.PnlCopKabin, T, app.VeriPaketi);
-            app.ModAyakIzi  = ekran_ayak_izi(app.PnlCopAyakIzi, T);
+            app.ModAyakIzi  = ekran_ayak_izi(app.PnlCopAyakIzi, T, @(veri) ayakIziKaydet(app, veri));
 
             % --- 5. ALT SIRALI ILERLEME CUBUGU ---
             app.AltBarPanel = uipanel(app.AnaIzgara, 'BorderType', 'none', 'BackgroundColor', T.KartBeyaz, 'Visible', 'off');
@@ -505,6 +505,11 @@ classdef EnerjiKararDestekApp < matlab.apps.AppBase
             rapor.KullaniciAdSoyad = app.AktifOturum.AdSoyad;
             rapor.Kaynaklar = app.VeriPaketi.Kaynaklar;
             pdf_rapor_sablonu_olustur(rapor, app.Tema, pdfYolu);
+        end
+
+        function ayakIziKaydet(app, veri)
+            veri.KullaniciAdi = app.AktifOturum.KullaniciAdi;
+            kullanici_yonetimi('ayak_izi_kaydet', veri);
         end
     end
 end

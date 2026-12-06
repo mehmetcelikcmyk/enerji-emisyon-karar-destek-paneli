@@ -8,9 +8,10 @@ function yollar = proje_yollari()
     yollar = struct();
     yollar.Kok           = kokDizin;
     yollar.Src           = srcDizin;
-    yollar.DataRaw       = fullfile(kokDizin, 'data', 'raw');
-    yollar.DataProcessed = fullfile(kokDizin, 'data', 'processed');
-    yollar.DocsGorseller = fullfile(kokDizin, 'docs', 'gorseller');
+    yollar.DataRaw        = fullfile(kokDizin, 'data', 'raw');
+    yollar.DataProcessed  = fullfile(kokDizin, 'data', 'processed');
+    yollar.VeriTabaniYolu = fullfile(kokDizin, 'data', 'enerji_karar_destek.db');
+    yollar.DocsGorseller  = fullfile(kokDizin, 'docs', 'gorseller');
     yollar.DocsRaporlar  = fullfile(kokDizin, 'docs', 'raporlar_ve_taslaklar');
     yollar.DocsSunumlar  = fullfile(kokDizin, 'docs', 'sunumlar');
 

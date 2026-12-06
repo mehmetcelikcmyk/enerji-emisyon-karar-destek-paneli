@@ -21,16 +21,16 @@ function veriPaketi = veri_katmani_olustur(yenidenUret)
     ulkeler   = {'Türkiye', 'Almanya', 'ABD', 'Çin', 'Hindistan', 'Avrupa Birliği', 'Dünya Geneli'};
     yillar    = (2000:2024)';
 
-    if exist(csvYolu, 'file') && ~yenidenUret
+    if ~yenidenUret
         try
-            anaTablo = readtable(csvYolu, 'Encoding', 'UTF-8', 'TextType', 'string');
-            if height(anaTablo) == numel(ulkeler) * numel(yillar)
+            anaTablo = veritabani_yonetimi('enerji_oku');
+            if ~isempty(anaTablo) && height(anaTablo) == numel(ulkeler) * numel(yillar)
                 veriPaketi = paketle(anaTablo, ulkeler, yillar, kaynaklar, ...
                     emisyonFaktorleri, yenilenebilirMaske, dusukKarbonMaske, sektorler, csvYolu);
                 return;
             end
         catch
-            % Okuma hatasi durumunda temiz veri yeniden uretilir
+            % SQLite bos veya bozuksa yeniden uretilip veritabanina yazilir
         end
     end
 
@@ -196,6 +196,7 @@ function veriPaketi = veri_katmani_olustur(yenidenUret)
         'Toplam_Enerji_TWh', 'Toplam_Emisyon_MtCO2', 'Yenilenebilir_Pay_Yuzde', 'DusukKarbon_Pay_Yuzde', 'Karbon_Yogunlugu_kgMWh'});
 
     try
+        veritabani_yonetimi('enerji_yaz', anaTablo);
         writetable(anaTablo, csvYolu, 'Encoding', 'UTF-8');
     catch
         % Salt okunur dizin durumunda bellek ici tabloyla devam edilir

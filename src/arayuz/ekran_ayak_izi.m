@@ -1,15 +1,19 @@
-function bilesen = ekran_ayak_izi(ebeveyn, tema)
+function bilesen = ekran_ayak_izi(ebeveyn, tema, kaydetCallback)
 %EKRAN_AYAK_IZI COP31 tarzi 6 soruda kisisel karbon ve su ayak izi hesaplayicisi.
+
+    if nargin < 3
+        kaydetCallback = [];
+    end
 
     dis = kart_yardimcisi('sayfa_zemini', ebeveyn, tema, [30, 14, 30, 14]);
 
     [~, govde, lblSagDurum] = kart_yardimcisi('ana_kart', dis, tema, ...
         'Kişisel Karbon ve Su Ayak İzi Hesaplayıcı', '1.5 °C Hedef Kıyaslaması', tema.YesilVurgu);
 
-    ic = uigridlayout(govde, [2, 1]);
-    ic.RowHeight = {'1x', 96};
-    ic.Padding = [24, 14, 24, 14];
-    ic.RowSpacing = 14;
+    ic = uigridlayout(govde, [3, 1]);
+    ic.RowHeight = {'1x', 96, 40};
+    ic.Padding = [24, 12, 24, 12];
+    ic.RowSpacing = 12;
     ic.BackgroundColor = tema.KartBeyaz;
 
     % Ust Alan: Sol 6 Soru Formu + Sag Kiyaslama Grafigi
@@ -58,7 +62,27 @@ function bilesen = ekran_ayak_izi(ebeveyn, tema)
     [lblDunya, lblDunyaAlt]   = kart_yardimcisi('metrik_kutusu', alt, tema, 'Gereken Dünya Sayısı', [0.99, 0.97, 0.93], tema.TuruncuVurgu);
     [lblAgac, lblAgacAlt]     = kart_yardimcisi('metrik_kutusu', alt, tema, 'Dengelemek İçin Ağaç', [0.93, 0.99, 0.95], tema.YesilVurgu);
 
+    % SQLite kayit cubugu
+    kayitIzg = uigridlayout(ic, [1, 2], 'ColumnWidth', {'1x', 240}, ...
+        'Padding', [0, 0, 0, 0], 'ColumnSpacing', 14, 'BackgroundColor', tema.KartBeyaz);
+    lblKayitBilgi = uilabel(kayitIzg, 'Text', '', 'FontName', tema.YaziTipi, ...
+        'FontSize', 12.5, 'FontWeight', 'bold', 'FontColor', tema.YesilVurgu);
+    uibutton(kayitIzg, 'push', 'Text', 'Sonucu SQLite''a Kaydet', ...
+        'FontName', tema.YaziTipi, 'FontSize', 13.5, 'FontWeight', 'bold', ...
+        'BackgroundColor', tema.TurkuazVurgu, 'FontColor', [1, 1, 1], ...
+        'ButtonPushedFcn', @(~,~) sonucuKaydet());
+
+    sonSonuc = struct('KarbonTon', 0, 'SuLitre', 0, 'DunyaSayisi', 0, 'AgacSayisi', 0, 'Durum', "");
+
+    function sonucuKaydet()
+        if ~isempty(kaydetCallback)
+            kaydetCallback(sonSonuc);
+            lblKayitBilgi.Text = '✔ Kişisel ayak izi sonucu SQLite veri tabanına kaydedildi';
+        end
+    end
+
     function hesapla()
+        lblKayitBilgi.Text = '';
         % Yillik kisisel karbon ayak izi (Ton CO2 / yil)
         karbonTon = max(1.0, ddUlasim.Value + ddEnerji.Value + ddBeslenme.Value + ...
                              ddAlisveris.Value + ddAtik.Value + 0.15 * ddSu.Value);
@@ -144,6 +168,9 @@ function bilesen = ekran_ayak_izi(ebeveyn, tema)
                 'VerticalAlignment', 'middle', 'FontName', tema.YaziTipi, 'FontSize', 13, 'FontWeight', 'bold');
         end
         hold(axKiyas, 'off');
+
+        sonSonuc = struct('KarbonTon', karbonTon, 'SuLitre', gunlukSuLitre, ...
+            'DunyaSayisi', dunyaSayisi, 'AgacSayisi', gerekenAgac, 'Durum', string(lblSagDurum.Text));
     end
 
     hesapla();
