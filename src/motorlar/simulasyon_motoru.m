@@ -50,7 +50,9 @@ function sim = simulasyon_motoru(mevcutTuketim, emisyonFaktorleri, komurDonusumY
 
     yatirimRuzgarMilyar = gerekenRuzgarGW * 1.25;
     yatirimGunesMilyar  = gerekenGunesGW * 0.85;
-    yatirimVerimMilyar  = tasarrufEdilenTWh * 0.035;
+    % Enerji verimliligi marjinal maliyeti oran arttikca yukselir (derin bina ve sanayi yenilemesi)
+    verimBirimMaliyet   = 0.12 + 0.008 * verimlilikYuzde;
+    yatirimVerimMilyar  = tasarrufEdilenTWh * verimBirimMaliyet;
     toplamYatirimMilyar = yatirimRuzgarMilyar + yatirimGunesMilyar + yatirimVerimMilyar;
 
     % Karbon vergisi avantaji (1 MtCO2 = 1 Milyon ton -> $/ton ile carpinca Milyon $, /1000 ile Milyar $)

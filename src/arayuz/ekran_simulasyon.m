@@ -93,8 +93,9 @@ function bilesen = ekran_simulasyon(ebeveyn, tema, veriPaketi, degisimCallback)
         enIyiY = round(sldYen.Value);
         enIyiV = round(sldVer.Value);
 
-        for vAday = 0:2:30
-            for yAday = 0:2:80
+        % Dengeli donusum: sadece verimlilige yuklenmeden gercekci yenilenebilir + tasarruf karmasi aranir
+        for vAday = 4:2:18
+            for yAday = 12:2:80
                 adaySim = simulasyon_motoru(mevcut, veriPaketi.EmisyonFaktorleri, ...
                     yAday, yAday * 0.80, vAday, hedef, sonAyarlar.KarbonVergisiUSD);
                 if adaySim.HedefSaglandi && adaySim.ToplamYatirimMilyar < enIyiMaliyet
