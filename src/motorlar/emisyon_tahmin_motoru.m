@@ -38,8 +38,10 @@ function sonuc = emisyon_tahmin_motoru(yillar, degerler, hedefYil, algoritmaAdi,
     ssTot = max(sum((degerler - mean(degerler)).^2), 1e-9);
 
     % --- 1. DESTEK VEKTOR REGRESYONU (SVR - fitrsvm) ---
+    % Y degerleri yuzlerce Mt olceginde oldugu icin BoxConstraint veri yayilimina gore olceklenir
+    svrC = max(25, std(degerler) * 3);
     mdlSVR = fitrsvm(X_egitim(:,1), degerler, ...
-        'KernelFunction', 'linear', 'Standardize', true);
+        'KernelFunction', 'linear', 'Standardize', true, 'BoxConstraint', svrC);
     uyumSVR    = max(0, predict(mdlSVR, X_egitim(:,1)));
     gelecekSVR = max(0, predict(mdlSVR, X_gelecek(:,1)));
     cvSVR      = crossval(mdlSVR, 'KFold', kFoldSayisi);
