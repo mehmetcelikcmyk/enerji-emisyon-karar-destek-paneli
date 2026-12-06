@@ -22,6 +22,7 @@ function sonuc = veritabani_yonetimi(islem, varargin)
         case 'hazirla'
             tablolariKur(conn);
             varsayilanUyeleriEkle(conn);
+            eskiSifreleriHashle(conn);
             sonuc = dbYolu;
 
         case 'enerji_oku'
@@ -63,17 +64,32 @@ function sonuc = veritabani_yonetimi(islem, varargin)
             sqlwrite(conn, 'kullanicilar', yeniSatir);
             sonuc = true;
 
+        case 'kullanici_guncelle'
+            kAdi    = sqlTemizle(lower(strtrim(string(varargin{1}))));
+            adSoyad = sqlTemizle(strtrim(string(varargin{2})));
+            birim   = sqlTemizle(strtrim(string(varargin{3})));
+            sorgu = sprintf("UPDATE kullanicilar SET AdSoyad = '%s', Birim = '%s' WHERE lower(KullaniciAdi) = '%s'", ...
+                adSoyad, birim, kAdi);
+            execute(conn, char(sorgu));
+            sonuc = true;
+
         case 'analiz_ekle'
             yeniKayit = varargin{1};
             tablolariKur(conn);
             sqlwrite(conn, 'analiz_gecmisi', yeniKayit);
             sonuc = dbYolu;
 
+        case 'analiz_sil'
+            kayitId = round(double(varargin{1}));
+            tablolariKur(conn);
+            execute(conn, sprintf('DELETE FROM analiz_gecmisi WHERE id = %d', kayitId));
+            sonuc = true;
+
         case 'analiz_getir'
             kAdi = sqlTemizle(lower(strtrim(string(varargin{1}))));
             tablolariKur(conn);
             sorgu = sprintf([ ...
-                'SELECT Kullanici, Tarih, Bolge, HedefYil, BazEmisyon_Mt, PlanEmisyon_Mt, ' ...
+                'SELECT id, Kullanici, Tarih, Bolge, HedefYil, BazEmisyon_Mt, PlanEmisyon_Mt, ' ...
                 'Yatirim_MilyarUSD, Amortisman_Yil, Algoritma ' ...
                 'FROM analiz_gecmisi WHERE lower(Kullanici) = ''%s'' ORDER BY id DESC'], char(kAdi));
             sonuc = fetch(conn, sorgu);
@@ -152,15 +168,34 @@ function varsayilanUyeleriEkle(conn)
     T = fetch(conn, 'SELECT COUNT(*) AS Sayi FROM kullanicilar');
     if double(T.Sayi(1)) == 0
         simdi = string(datetime('now', 'Format', 'yyyy-MM-dd HH:mm'));
+        h1234 = sha256Hex("1234");
         varsayilanUyeler = table( ...
             ["mehmet"; "misafir"], ...
-            ["1234"; "1234"], ...
+            [h1234; h1234], ...
             ["Mehmet Çelik"; "Misafir Araştırmacı"], ...
             ["Bilgisayar Mühendisliği"; "Enerji Politikaları"], ...
             [simdi; simdi], ...
             'VariableNames', {'KullaniciAdi', 'Sifre', 'AdSoyad', 'Birim', 'KayitTarihi'});
         sqlwrite(conn, 'kullanicilar', varsayilanUyeler);
     end
+end
+
+function eskiSifreleriHashle(conn)
+    % Mevcut duz metin sifreleri otomatik olarak SHA-256 ozetine donusturur
+    T = fetch(conn, 'SELECT id, Sifre FROM kullanicilar');
+    for i = 1:height(T)
+        s = string(T.Sifre(i));
+        if strlength(s) ~= 64
+            h = sha256Hex(s);
+            execute(conn, sprintf("UPDATE kullanicilar SET Sifre = '%s' WHERE id = %d", h, double(T.id(i))));
+        end
+    end
+end
+
+function ozet = sha256Hex(metin)
+    md = java.security.MessageDigest.getInstance('SHA-256');
+    baytlar = typecast(md.digest(uint8(char(string(metin)))), 'uint8');
+    ozet = string(lower(reshape(dec2hex(baytlar, 2)', 1, [])));
 end
 
 function temiz = sqlTemizle(metin)

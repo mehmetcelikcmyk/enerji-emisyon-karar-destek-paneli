@@ -333,7 +333,8 @@ classdef EnerjiKararDestekApp < matlab.apps.AppBase
 
             app.ModGiris    = ekran_giris_kayit(app.PnlGiris, T, @(uye) oturumAcildi(app, uye));
             app.ModAnaMenu  = ekran_ana_menu(app.PnlAnaMenu, T, @() sayfayaGit(app, 2, true), @() sayfayaGit(app, 7, true));
-            app.ModBaslat   = ekran_analiz_baslat(app.PnlBaslat, T, app.VeriPaketi, @(ayar) analiziBaslat(app, ayar));
+            app.ModBaslat   = ekran_analiz_baslat(app.PnlBaslat, T, app.VeriPaketi, ...
+                @(ayar) analiziBaslat(app, ayar), @(ad, brm) profilGuncellendi(app, ad, brm));
             app.ModAdim1    = ekran_mevcut_durum(app.PnlAdim1, T, app.VeriPaketi);
             app.ModAdim2    = ekran_emisyon_tahmini(app.PnlAdim2, T, app.VeriPaketi, @() altHesaplariYenile(app));
             app.ModAdim3    = ekran_simulasyon(app.PnlAdim3, T, app.VeriPaketi, @() raporuYenile(app));
@@ -510,6 +511,12 @@ classdef EnerjiKararDestekApp < matlab.apps.AppBase
         function ayakIziKaydet(app, veri)
             veri.KullaniciAdi = app.AktifOturum.KullaniciAdi;
             kullanici_yonetimi('ayak_izi_kaydet', veri);
+        end
+
+        function profilGuncellendi(app, yeniAd, yeniBirim)
+            app.AktifOturum.AdSoyad = yeniAd;
+            app.AktifOturum.Birim   = yeniBirim;
+            app.LblAktifKullanici.Text = char(yeniAd);
         end
     end
 end

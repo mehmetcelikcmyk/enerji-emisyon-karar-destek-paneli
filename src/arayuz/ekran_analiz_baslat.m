@@ -1,5 +1,9 @@
-function bilesen = ekran_analiz_baslat(ebeveyn, tema, veriPaketi, baslatCallback)
-%EKRAN_ANALIZ_BASLAT Sade, buyuk fontlu analiz baslatma ekrani.
+function bilesen = ekran_analiz_baslat(ebeveyn, tema, veriPaketi, baslatCallback, profilCallback)
+%EKRAN_ANALIZ_BASLAT Sade, buyuk fontlu analiz baslatma ve SQLite gecmis yonetimi ekrani.
+
+    if nargin < 5
+        profilCallback = [];
+    end
 
     disIzg = uigridlayout(ebeveyn, [3, 3]);
     disIzg.RowHeight = {'0.6x', 490, '0.8x'};
@@ -70,10 +74,58 @@ function bilesen = ekran_analiz_baslat(ebeveyn, tema, veriPaketi, baslatCallback
         'BackgroundColor', tema.YesilVurgu, 'FontColor', [1, 1, 1], ...
         'ButtonPushedFcn', @(~,~) baslatCallback(mevcutSecimiAl()));
 
-    altIzg = uigridlayout(ic, [2, 1], 'RowHeight', {22, '1x'}, 'Padding', [0, 2, 0, 0], 'RowSpacing', 6, 'BackgroundColor', tema.KartBeyaz);
-    uilabel(altIzg, 'Text', 'Son Kayıtlı Analizler', ...
+    altIzg = uigridlayout(ic, [2, 1], 'RowHeight', {28, '1x'}, 'Padding', [0, 2, 0, 0], 'RowSpacing', 6, 'BackgroundColor', tema.KartBeyaz);
+    gecmisBas = uigridlayout(altIzg, [1, 3], 'ColumnWidth', {'1x', 135, 135}, ...
+        'Padding', [0, 0, 0, 0], 'ColumnSpacing', 8, 'BackgroundColor', tema.KartBeyaz);
+    uilabel(gecmisBas, 'Text', 'Son Kayıtlı Analizler (SQLite)', ...
         'FontName', tema.YaziTipi, 'FontSize', 13, 'FontWeight', 'bold', 'FontColor', tema.MetinOrta);
-    tblGecmis = uitable(altIzg, 'FontName', tema.YaziTipi, 'FontSize', 12.5, 'RowStriping', 'on');
+    uibutton(gecmisBas, 'push', 'Text', 'Profili Güncelle', ...
+        'FontName', tema.YaziTipi, 'FontSize', 11.5, 'FontWeight', 'bold', ...
+        'BackgroundColor', [0.92, 0.96, 0.99], 'FontColor', tema.MaviVurgu, ...
+        'ButtonPushedFcn', @(~,~) profilGuncelleAc());
+    uibutton(gecmisBas, 'push', 'Text', 'Seçili Kaydı Sil', ...
+        'FontName', tema.YaziTipi, 'FontSize', 11.5, 'FontWeight', 'bold', ...
+        'BackgroundColor', [0.99, 0.93, 0.93], 'FontColor', tema.KirmiziUyari, ...
+        'ButtonPushedFcn', @(~,~) seciliKaydiSil());
+
+    tblGecmis = uitable(altIzg, 'FontName', tema.YaziTipi, 'FontSize', 12.5, 'RowStriping', 'on', ...
+        'SelectionType', 'row', 'CellSelectionCallback', @(~, e) satirSecildi(e));
+
+    aktifKullanici = "";
+    aktifAdSoyad   = "";
+    kayitIdleri    = [];
+    seciliSatirIdx = 1;
+
+    function satirSecildi(ev)
+        if ~isempty(ev.Indices)
+            seciliSatirIdx = ev.Indices(1, 1);
+        end
+    end
+
+    function seciliKaydiSil()
+        if isempty(kayitIdleri) || seciliSatirIdx < 1 || seciliSatirIdx > numel(kayitIdleri)
+            return;
+        end
+        kullanici_yonetimi('analiz_sil', kayitIdleri(seciliSatirIdx));
+        gecmisiYenile(aktifKullanici, aktifAdSoyad);
+    end
+
+    function profilGuncelleAc()
+        if strlength(aktifKullanici) == 0, return; end
+        cevap = inputdlg({'Ad Soyad', 'Bölüm / Birim'}, 'SQLite Profil Güncelle', [1, 40; 1, 40], ...
+            {char(aktifAdSoyad), 'Bilgisayar Mühendisliği'});
+        if isempty(cevap), return; end
+        yeniAd    = strtrim(string(cevap{1}));
+        yeniBirim = strtrim(string(cevap{2}));
+        if strlength(yeniAd) >= 2
+            kullanici_yonetimi('profil_guncelle', aktifKullanici, yeniAd, yeniBirim);
+            aktifAdSoyad = yeniAd;
+            lblSagKullanici.Text = char(yeniAd);
+            if ~isempty(profilCallback)
+                profilCallback(yeniAd, yeniBirim);
+            end
+        end
+    end
 
     function yilGuncelle()
         if rangeAktif
@@ -112,15 +164,20 @@ function bilesen = ekran_analiz_baslat(ebeveyn, tema, veriPaketi, baslatCallback
     end
 
     function gecmisiYenile(kullaniciAdi, adSoyad)
+        aktifKullanici = string(kullaniciAdi);
+        aktifAdSoyad   = string(adSoyad);
         lblSagKullanici.Text = char(adSoyad);
         T = kullanici_yonetimi('gecmis_getir', kullaniciAdi);
-        if isempty(T)
+        if isempty(T) || height(T) == 0
+            kayitIdleri = [];
             bos = table("Kayıt yok", "-", "-", "-", "-", ...
                 'VariableNames', {'Tarih', 'Bolge', 'HedefYil', 'PlanEmisyon', 'Yatirim'});
             tblGecmis.Data = bos;
             tblGecmis.ColumnName = {'Tarih', 'Bölge', 'Hedef Yıl', 'Hedef Emisyon', 'Yatırım'};
         else
             nGoster = min(4, height(T));
+            kayitIdleri = double(T.id(1:nGoster));
+            seciliSatirIdx = 1;
             T = T(1:nGoster, {'Tarih', 'Bolge', 'HedefYil', 'PlanEmisyon_Mt', 'Yatirim_MilyarUSD'});
             tblGecmis.Data = T;
             tblGecmis.ColumnName = {'Tarih', 'Bölge', 'Hedef Yıl', 'Emisyon (Mt)', 'Yatırım ($)'};

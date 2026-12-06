@@ -1,6 +1,7 @@
 function sonuc = kullanici_yonetimi(islem, varargin)
-%KULLANICI_YONETIMI SQLite veri tabani uzerinden giris, kayit, analiz ve ayak izi gecmisini yonetir.
-%   Islemler: 'hazirla', 'giris', 'kayit', 'analiz_kaydet', 'gecmis_getir', 'ayak_izi_kaydet', 'ayak_izi_getir'
+%KULLANICI_YONETIMI SHA-256 sifre ozeti ve tam SQLite CRUD ile oturum, profil ve gecmis yonetimi.
+%   Islemler: 'hazirla', 'giris', 'kayit', 'profil_guncelle', 'analiz_kaydet', 'analiz_sil',
+%             'gecmis_getir', 'ayak_izi_kaydet', 'ayak_izi_getir'
 
     veritabani_yonetimi('hazirla');
 
@@ -9,9 +10,9 @@ function sonuc = kullanici_yonetimi(islem, varargin)
             sonuc = true;
 
         case 'giris'
-            kAdi  = lower(strtrim(string(varargin{1})));
-            sifre = strtrim(string(varargin{2}));
-            T = veritabani_yonetimi('kullanici_dogrula', kAdi, sifre);
+            kAdi      = lower(strtrim(string(varargin{1})));
+            sifreHash = sifreSha256(strtrim(string(varargin{2})));
+            T = veritabani_yonetimi('kullanici_dogrula', kAdi, sifreHash);
 
             sonuc = struct('Basarili', false, 'Mesaj', "", 'AdSoyad', "", 'KullaniciAdi', "", 'Birim', "");
             if isempty(T) || height(T) == 0
@@ -21,7 +22,7 @@ function sonuc = kullanici_yonetimi(islem, varargin)
                 sonuc.KullaniciAdi = string(T.KullaniciAdi(1));
                 sonuc.AdSoyad      = string(T.AdSoyad(1));
                 sonuc.Birim        = string(T.Birim(1));
-                sonuc.Mesaj        = "SQLite doğrulaması başarılı.";
+                sonuc.Mesaj        = "SQLite ve SHA-256 doğrulaması başarılı.";
             end
 
         case 'kayit'
@@ -47,17 +48,27 @@ function sonuc = kullanici_yonetimi(islem, varargin)
             end
 
             simdi = string(datetime('now', 'Format', 'yyyy-MM-dd HH:mm'));
-            yeniSatir = table(kAdi, sifre, adSoyad, birim, simdi, ...
+            yeniSatir = table(kAdi, sifreSha256(sifre), adSoyad, birim, simdi, ...
                 'VariableNames', {'KullaniciAdi', 'Sifre', 'AdSoyad', 'Birim', 'KayitTarihi'});
             veritabani_yonetimi('kullanici_ekle', yeniSatir);
 
             sonuc.Basarili = true;
             sonuc.Birim    = birim;
-            sonuc.Mesaj    = "Hesabınız SQLite veri tabanına kaydedildi.";
+            sonuc.Mesaj    = "Hesabınız SHA-256 şifreleme ile SQLite veri tabanına kaydedildi.";
+
+        case 'profil_guncelle'
+            kAdi    = lower(strtrim(string(varargin{1})));
+            adSoyad = strtrim(string(varargin{2}));
+            birim   = strtrim(string(varargin{3}));
+            if strlength(adSoyad) < 2
+                sonuc = false;
+                return;
+            end
+            sonuc = veritabani_yonetimi('kullanici_guncelle', kAdi, adSoyad, birim);
 
         case 'analiz_kaydet'
             veri = varargin{1};
-            algoritma = "SVR + GPR + RF";
+            algoritma = "GPR + SVR + RF";
             if isfield(veri, 'Algoritma') && strlength(string(veri.Algoritma)) > 0
                 algoritma = string(veri.Algoritma);
             end
@@ -75,6 +86,10 @@ function sonuc = kullanici_yonetimi(islem, varargin)
                 'BazEmisyon_Mt', 'PlanEmisyon_Mt', 'Yatirim_MilyarUSD', 'Amortisman_Yil', 'Algoritma'});
 
             sonuc = veritabani_yonetimi('analiz_ekle', yeniKayit);
+
+        case 'analiz_sil'
+            kayitId = varargin{1};
+            sonuc = veritabani_yonetimi('analiz_sil', kayitId);
 
         case 'gecmis_getir'
             kAdi = lower(strtrim(string(varargin{1})));
@@ -97,4 +112,10 @@ function sonuc = kullanici_yonetimi(islem, varargin)
             kAdi = lower(strtrim(string(varargin{1})));
             sonuc = veritabani_yonetimi('ayak_izi_getir', kAdi);
     end
+end
+
+function ozet = sifreSha256(metin)
+    md = java.security.MessageDigest.getInstance('SHA-256');
+    baytlar = typecast(md.digest(uint8(char(string(metin)))), 'uint8');
+    ozet = string(lower(reshape(dec2hex(baytlar, 2)', 1, [])));
 end

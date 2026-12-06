@@ -25,7 +25,7 @@ function bilesen = ekran_emisyon_tahmini(ebeveyn, tema, veriPaketi, degisimCallb
     lblHedef = uilabel(ayar, 'Text', 'Hedef Yıl   2035', ...
         'FontName', tema.YaziTipi, 'FontSize', 13.5, 'FontWeight', 'bold', 'FontColor', tema.MaviVurgu);
 
-    uilabel(ayar, 'Text', 'fitrsvm, fitrgp ve fitrensemble modelleriyle eğitim', ...
+    uilabel(ayar, 'Text', '4 öznitelikli fitrgp, fitrsvm ve fitrensemble eğitimi', ...
         'FontName', tema.YaziTipi, 'FontSize', 10.5, 'FontColor', tema.MetinSoluk);
     uilabel(ayar, 'Text', 'Tek model veya üç ML algoritmasını yan yana izle', ...
         'FontName', tema.YaziTipi, 'FontSize', 10.5, 'FontColor', tema.MetinSoluk);
@@ -83,8 +83,10 @@ function bilesen = ekran_emisyon_tahmini(ebeveyn, tema, veriPaketi, degisimCallb
             seri = altTablo.(veriPaketi.EmisyonSutunlari{ayarlar.KaynakIdx});
         end
 
-        lblSagBilgi.Text = sprintf('%s   •   %d ML Projeksiyonu', ayarlar.Ulke, hedefYil);
-        tahmin = emisyon_tahmin_motoru(altTablo.Yil, seri, hedefYil, algSecim, 2);
+        lblSagBilgi.Text = sprintf('%s   •   %d Çok Değişkenli ML', ayarlar.Ulke, hedefYil);
+        sanayiPayi = 100 * altTablo.Sektor_Sanayi_TWh ./ max(altTablo.Toplam_Enerji_TWh, 1e-6);
+        ekOzellik  = [altTablo.Toplam_Enerji_TWh, altTablo.Yenilenebilir_Pay_Yuzde, sanayiPayi];
+        tahmin = emisyon_tahmin_motoru(altTablo.Yil, seri, hedefYil, algSecim, 2, ekOzellik);
 
         cla(axTahmin);
         hold(axTahmin, 'on');
